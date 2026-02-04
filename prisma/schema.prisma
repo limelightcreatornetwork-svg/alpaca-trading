@@ -5,3 +5,83 @@ generator client {
 datasource db {
   provider = "sqlite"
 }
+
+model Strategy {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  enabled     Boolean  @default(true)
+  config      String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  sleeves     Sleeve[]
+}
+
+model Sleeve {
+  id               String   @id @default(cuid())
+  name             String   @unique
+  strategyId       String?
+  strategy         Strategy? @relation(fields: [strategyId], references: [id])
+  allocatedCapital Float
+  cashRemaining    Float
+  realizedPnl      Float    @default(0)
+  status           String   @default("active")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  positions        SleevePosition[]
+  orders           SleeveOrder[]
+  transactions     SleeveTransaction[]
+}
+
+model SleevePosition {
+  id            String    @id @default(cuid())
+  sleeveId      String
+  sleeve        Sleeve    @relation(fields: [sleeveId], references: [id])
+  symbol        String
+  assetClass    String
+  side          String
+  qty           Float
+  avgEntryPrice Float
+  currentPrice  Float?
+  unrealizedPnl Float?
+  status        String    @default("open")
+  openedAt      DateTime  @default(now())
+  closedAt      DateTime?
+  closePnl      Float?
+  alpacaOrderId String?
+
+  @@index([sleeveId, status])
+  @@index([symbol])
+}
+
+model SleeveOrder {
+  id             String   @id @default(cuid())
+  sleeveId       String
+  sleeve         Sleeve   @relation(fields: [sleeveId], references: [id])
+  alpacaOrderId  String?  @unique
+  symbol         String
+  assetClass     String
+  side           String
+  qty            Float
+  type           String
+  timeInForce    String
+  limitPrice     Float?
+  stopPrice      Float?
+  filledQty      Float?
+  filledAvgPrice Float?
+  status         String   @default("pending")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([sleeveId, status])
+}
+
+model SleeveTransaction {
+  id          String   @id @default(cuid())
+  sleeveId    String
+  sleeve      Sleeve   @relation(fields: [sleeveId], references: [id])
+  type        String
+  amount      Float
+  description String?
+  createdAt   DateTime @default(now())
+}
