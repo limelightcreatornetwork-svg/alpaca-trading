@@ -57,29 +57,21 @@ export interface AlpacaOrder {
 export async function getAccount(): Promise<AlpacaAccount> {
   return alpacaMarketDataCircuit.execute(async () => {
     const account = await alpaca.getAccount();
-    return account as AlpacaAccount;
+    return account as unknown as AlpacaAccount;
   });
 }
 
 export async function getPositions(): Promise<AlpacaPosition[]> {
   return alpacaMarketDataCircuit.execute(async () => {
     const positions = await alpaca.getPositions();
-    return positions as AlpacaPosition[];
+    return positions as unknown as AlpacaPosition[];
   });
 }
 
 export async function getOrders(status: 'open' | 'closed' | 'all' = 'open'): Promise<AlpacaOrder[]> {
   return alpacaTradingCircuit.execute(async () => {
-    const orders = await alpaca.getOrders({
-      status,
-      limit: 100,
-      until: undefined,
-      after: undefined,
-      direction: undefined,
-      nested: undefined,
-      symbols: undefined,
-    } as Parameters<typeof alpaca.getOrders>[0]);
-    return orders as AlpacaOrder[];
+    const orders = await alpaca.getOrders({ status, limit: 100 });
+    return orders as unknown as AlpacaOrder[];
   });
 }
 
@@ -100,8 +92,8 @@ export async function cancelAllOrders(): Promise<{ cancelled: number }> {
 export async function isMarketOpen(): Promise<boolean> {
   try {
     return await alpacaMarketDataCircuit.execute(async () => {
-      const clock = await alpaca.getClock();
-      return clock.is_open;
+      const clock = await alpaca.getClock() as Record<string, unknown>;
+      return clock.is_open as boolean;
     });
   } catch {
     return false;
@@ -115,12 +107,12 @@ export async function getMarketClock(): Promise<{
   timestamp: string;
 }> {
   return alpacaMarketDataCircuit.execute(async () => {
-    const clock = await alpaca.getClock();
+    const clock = await alpaca.getClock() as Record<string, unknown>;
     return {
-      is_open: clock.is_open,
-      next_open: clock.next_open,
-      next_close: clock.next_close,
-      timestamp: clock.timestamp,
+      is_open: clock.is_open as boolean,
+      next_open: clock.next_open as string,
+      next_close: clock.next_close as string,
+      timestamp: clock.timestamp as string,
     };
   });
 }
